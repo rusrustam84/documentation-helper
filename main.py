@@ -6,6 +6,7 @@ from typing import Set
 import streamlit as st
 
 from backend.core import run_llm
+from backend.core import run_llm2
 
 st.set_page_config(
     page_title="Your App Title",
@@ -92,20 +93,29 @@ if "chat_answers_history" not in st.session_state:
     st.session_state["user_prompt_history"] = []
     st.session_state["chat_history"] = []
 
-# Create two columns for a more modern layout
-col1, col2 = st.columns([2, 1])
+prompt_to_send = None
 
-with col1:
-    prompt = st.text_input("Prompt", placeholder="Enter your message here...")
+# Keep input + submit aligned by placing them in the same form row.
+with st.form("chat_input_form", clear_on_submit=False):
+    col1, col2 = st.columns([6, 1], vertical_alignment="bottom")
 
-with col2:
-    if st.button("Submit", key="submit"):
-        prompt = prompt or "Hello"  # Default message if input is empty
+    with col1:
+        prompt = st.text_input(
+            "Prompt",
+            placeholder="Enter your message here...",
+            label_visibility="collapsed",
+        )
 
-if prompt:
+    with col2:
+        submitted = st.form_submit_button("Submit", use_container_width=True)
+
+    if submitted:
+        prompt_to_send = prompt or "Hello"  # Default message if input is empty
+
+if prompt_to_send:
     with st.spinner("Generating response..."):
-        generated_response = run_llm(
-            query=prompt, chat_history=st.session_state["chat_history"]
+        generated_response = run_llm2(
+            query=prompt_to_send, chat_history=st.session_state["chat_history"]
         )
 
         sources = set(doc.metadata["source"] for doc in generated_response["context"])
@@ -113,9 +123,9 @@ if prompt:
             f"{generated_response['answer']} \n\n {create_sources_string(sources)}"
         )
 
-        st.session_state["user_prompt_history"].append(prompt)
+        st.session_state["user_prompt_history"].append(prompt_to_send)
         st.session_state["chat_answers_history"].append(formatted_response)
-        st.session_state["chat_history"].append(("human", prompt))
+        st.session_state["chat_history"].append(("human", prompt_to_send))
         st.session_state["chat_history"].append(("ai", generated_response["answer"]))
 
 # Display chat history

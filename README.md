@@ -12,7 +12,7 @@
 
 <br>
 
-[![Python](https://img.shields.io/badge/Python-3.8+-blue.svg)](https://www.python.org/downloads/)
+[![Python](https://img.shields.io/badge/Python-3.11+-blue.svg)](https://www.python.org/downloads/)
 [![LangChain](https://img.shields.io/badge/LangChain-🦜🔗-green.svg)](https://langchain.com/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B.svg)](https://streamlit.io/)
 [![Pinecone](https://img.shields.io/badge/Pinecone-🌲-orange.svg)](https://pinecone.io/)
@@ -67,7 +67,7 @@ The **LangChain Documentation Helper** is a sophisticated AI-powered web applica
 
 ### Prerequisites
 
-- Python 3.8 or higher
+- Python 3.11 or higher (see `Pipfile`)
 - OpenAI API key
 - Pinecone API key
 - [Tavily API key](https://app.tavily.com/home?utm_campaign=eden_marco&utm_medium=socials&utm_source=linkedin) (required - for documentation crawling and web search)
@@ -91,17 +91,21 @@ The **LangChain Documentation Helper** is a sophisticated AI-powered web applica
 
 3. **Install dependencies**
    ```bash
-   pipenv install
+   # If `pipenv` isn't available on your PATH, use: `python -m pip install --user pipenv`
+   pipenv install --dev
    ```
+
+   **Pinecone SDK note**: the official Pinecone package is now `pinecone` (not `pinecone-client`).
+   If you see an error telling you to remove `pinecone-client`, update your environment so only `pinecone` is installed.
 
 4. **Ingest LangChain Documentation** (Run the ingestion pipeline)
    ```bash
-   python ingestion.py  # Uses Tavily to crawl and index documentation
+   pipenv run python ingestion.py  # Uses Tavily to crawl and index documentation
    ```
 
 5. **Run the application**
    ```bash
-   streamlit run main.py
+   pipenv run streamlit run main.py
    ```
 
 6. **Open your browser** and navigate to `http://localhost:8501`
@@ -118,7 +122,7 @@ pipenv run pytest .
 
 ```
 documentation-helper/
-├── backend/                          # Core backend logic
+├── backend/                          # Core backend logic (RAG chain + vectorstore client)
 │   ├── __init__.py
 │   └── core.py
 ├── static/                           # Static assets (images, logos)
@@ -127,14 +131,16 @@ documentation-helper/
 │   ├── Tavily Logo.png
 │   ├── Tavily Logo Trimmed Padded.png
 │   └── Trimmed Padded Langchain.png
-├── chroma_db/                        # Local vector database
+├── chroma_db/                        # (Optional/legacy) local Chroma persistence directory
 ├── main.py                           # Streamlit application entry point
-├── ingestion.py                      # Document ingestion pipeline
-├── consts.py                         # Configuration constants
-├── logger.py                         # Logging utilities
+├── ingestion.py                      # Documentation ingestion pipeline (Tavily crawl → chunks → Pinecone)
+├── tavily_demo.py                    # Small Tavily demo script (map + extract)
+├── consts.py                         # Configuration constants (e.g., Pinecone index name)
+├── logger.py                         # Console logging helpers (used by ingestion)
 ├── Tavily Demo Tutorial.ipynb        # 📚 Tutorial: Introduction to Tavily API
 ├── Tavily Crawl Demo Tutorial.ipynb  # 📚 Tutorial: Advanced Tavily crawling techniques
-└── requirements files                # Pipfile, Pipfile.lock
+├── Pipfile                           # Dependency manifest (pipenv)
+└── Pipfile.lock                      # Locked dependency versions
 ```
 
 ### 📚 Tutorial Notebooks
@@ -155,6 +161,29 @@ These tutorials provide step-by-step guidance on integrating Tavily's powerful w
 | `PINECONE_API_KEY` | Your Pinecone API key for vector storage | ✅ |
 | `OPENAI_API_KEY` | Your OpenAI API key for LLM access | ✅ |
 | `TAVILY_API_KEY` | Your Tavily API key for documentation crawling and web search | ✅ |
+
+### Pinecone index name
+
+The Pinecone index name is configured in `consts.py`:
+
+```py
+INDEX_NAME = "langchain-rag-index"
+```
+
+Make sure this index exists in your Pinecone project (or update `INDEX_NAME` to match your existing index).
+
+### Ingestion vs Chat
+
+- `ingestion.py` crawls LangChain docs with Tavily, chunks them, and stores embeddings in Pinecone.
+- `main.py` runs the Streamlit chat UI and queries Pinecone to retrieve context.
+
+If you have not ingested documents yet, run `pipenv run python ingestion.py` before starting the Streamlit app.
+
+## 🩺 Troubleshooting
+
+- **`OpenAIEmbeddings` / `ChatOpenAI` authentication errors**: confirm `OPENAI_API_KEY` is set in `.env` and that Streamlit/Pipenv is loading it.
+- **Pinecone errors (index not found / unauthorized)**: confirm `PINECONE_API_KEY` is set and that `INDEX_NAME` matches an existing index.
+- **Tavily errors during ingestion**: confirm `TAVILY_API_KEY` is set; Tavily is only required for the ingestion pipeline.
 
 ## 🤝 Contributing
 

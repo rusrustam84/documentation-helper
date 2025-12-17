@@ -22,18 +22,29 @@ firecrawl-py = "*"
 langchain-community = "*"
 langsmith = "*"
 pillow = "*"
+requests = "*"
+rich = "*"
 certifi = "*"
 langchain-chroma = "*"
 python-dotenv = "*"
 langchain-tavily = "*"
 langchain-pinecone = "*"
+langchain = "*"
+langchain-core = "*"
+langchain-openai = "*"
+langchain-classic = "*"
+chromadb = "*"
+tokenizers = "<0.22"
+pinecone = "*"
+tavily-python = "*"
+numpy = "==2.1.3"
 
 [dev-packages]
 ipykernel = "*"
+pytest = "*"
 
 [requires]
 python_version = "3.11"
-python_full_version = "3.11.0"
 
 [pipenv]
-allow_prereleases = true
+allow_prereleases = false

@@ -96,11 +96,31 @@ The **LangChain Documentation Helper** is a sophisticated AI-powered web applica
    ```
 
    **Pinecone SDK note**: the official Pinecone package is now `pinecone` (not `pinecone-client`).
-   If you see an error telling you to remove `pinecone-client`, update your environment so only `pinecone` is installed.
+   If you see an error telling you to remove `pinecone-client`, clean your environment so only `pinecone` is installed.
+
+   For `pipenv` users:
+
+   ```bash
+   pipenv run pip uninstall -y pinecone-client
+   pipenv run pip install --force-reinstall pinecone
+   ```
+
+   If your environment still looks inconsistent, rebuild it:
+
+   ```bash
+   pipenv --rm
+   pipenv install --dev
+   ```
 
 4. **Ingest LangChain Documentation** (Run the ingestion pipeline)
    ```bash
+   # Defaults:
+   # - base URL: https://python.langchain.com/
+   # - max resources: 100
    pipenv run python ingestion.py  # Uses Tavily to crawl and index documentation
+
+   # Optional overrides:
+   pipenv run python ingestion.py --base-url https://python.langchain.com/ --max-resources 25
    ```
 
 5. **Run the application**
@@ -174,8 +194,17 @@ Make sure this index exists in your Pinecone project (or update `INDEX_NAME` to 
 
 ### Ingestion vs Chat
 
-- `ingestion.py` crawls LangChain docs with Tavily, chunks them, and stores embeddings in Pinecone.
+- `ingestion.py` crawls docs with Tavily, chunks them, and stores embeddings in Pinecone.
 - `main.py` runs the Streamlit chat UI and queries Pinecone to retrieve context.
+
+#### Ingest from the Streamlit UI
+
+The Streamlit sidebar includes an **Ingestion** section:
+
+- `Documentation base URL` (default: `https://python.langchain.com/`)
+- `Max resources to crawl` (default: `100`)
+
+Click **Ingest documentation** to run the pipeline and see a small summary (documents, chunks, batches).
 
 If you have not ingested documents yet, run `pipenv run python ingestion.py` before starting the Streamlit app.
 
@@ -183,6 +212,14 @@ If you have not ingested documents yet, run `pipenv run python ingestion.py` bef
 
 - **`OpenAIEmbeddings` / `ChatOpenAI` authentication errors**: confirm `OPENAI_API_KEY` is set in `.env` and that Streamlit/Pipenv is loading it.
 - **Pinecone errors (index not found / unauthorized)**: confirm `PINECONE_API_KEY` is set and that `INDEX_NAME` matches an existing index.
+- **Pinecone SDK rename error (`pinecone-client` vs `pinecone`)**: uninstall `pinecone-client` and reinstall `pinecone`:
+
+  ```bash
+  pipenv run pip uninstall -y pinecone-client
+  pipenv run pip install --force-reinstall pinecone
+  ```
+
+  Then restart your shell/IDE.
 - **Tavily errors during ingestion**: confirm `TAVILY_API_KEY` is set; Tavily is only required for the ingestion pipeline.
 
 ## 🤝 Contributing

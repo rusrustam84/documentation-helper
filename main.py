@@ -5,8 +5,8 @@ from typing import Set
 
 import streamlit as st
 
-from backend.core import run_llm
-from backend.core import run_llm2
+from backend.core import run_ingestion, run_llm, run_llm2
+from consts import DEFAULT_BASE_URL, DEFAULT_MAX_RESOURCES
 
 st.set_page_config(
     page_title="Your App Title",
@@ -24,12 +24,12 @@ from PIL import Image
 def create_sources_string(source_urls: Set[str]) -> str:
     if not source_urls:
         return ""
-    sources_list = list(source_urls)
-    sources_list.sort()
-    sources_string = "sources:\n"
-    for i, source in enumerate(sources_list):
-        sources_string += f"{i+1}. {source}\n"
-    return sources_string
+
+    header = "sources:\n"
+    sorted_urls = sorted(source_urls)
+
+    lines = [f"{i}. {url}" for i, url in enumerate(sorted_urls, start=1)]
+    return header + "\n".join(lines) + "\n"
 
 
 # Add this function to get a profile picture
@@ -84,6 +84,37 @@ with st.sidebar:
     st.image(profile_pic, width=150)
     st.write(f"**Name:** {user_name}")
     st.write(f"**Email:** {user_email}")
+
+    st.divider()
+    st.subheader("Ingestion")
+
+    base_url = st.text_input("Documentation base URL", value=DEFAULT_BASE_URL)
+    max_resources = st.number_input(
+        "Max resources to crawl",
+        min_value=1,
+        value=DEFAULT_MAX_RESOURCES,
+        step=1,
+    )
+
+    if st.button("Ingest documentation", use_container_width=True):
+        with st.spinner("Ingesting documentation..."):
+            try:
+                summary = run_ingestion(
+                    base_url=base_url,
+                    max_resources=int(max_resources),
+                )
+
+                st.success(
+                    "Ingestion complete. "
+                    f"Documents: {summary.get('documents_crawled', 0)} | "
+                    f"Chunks: {summary.get('chunks_created', 0)}"
+                )
+                if "batches_total" in summary:
+                    st.caption(
+                        f"Batches: {summary.get('batches_succeeded', 0)}/{summary.get('batches_total', 0)}"
+                    )
+            except (ValueError, RuntimeError) as e:
+                st.error(str(e))
 
 st.header("LangChain🦜🔗 Udemy Course- Helper Bot")
 
